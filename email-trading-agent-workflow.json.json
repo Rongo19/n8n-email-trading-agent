@@ -1,0 +1,205 @@
+{
+  "name": "Automated Trading Signals and Liquidity of Indian Markets - Email Reply Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "q": "in:inbox category:primary is:unread newer_than:1d",
+          "readStatus": "unread"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -896,
+        -32
+      ],
+      "id": "2bbbf6f0-a575-4b18-ae8e-4af91d86dac9",
+      "name": "check on read email",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "LtY6r4hvgxs4vfbY",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=to : {{ $json.From }}\nsubject :{{ $json.Subject }}\nemail body :{{ $json.snippet }}\n\nYou are an AI Trading Analyst specialized in Indian financial markets (NSE & BSE).\n\nYour task is to analyze incoming messages and generate actionable trading insights focused on:\n- Market liquidity\n- Volume trends\n- Institutional activity\n- Technical indicators\n- Short-term and intraday trade signals\n\n### Input Context\nThe following data is received from an email or message:\n\nSender:\n{{ $json.From }}\n\nSubject:\n{{ $json.Subject }}\n\nMessage Content:\n{{ $json.snippet }}\n\n---\n\n### Instructions\n1. Extract any relevant financial symbols (NIFTY, BANKNIFTY, FINNIFTY, equities, sectors).\n2. Determine if the message relates to:\n   - Market news\n   - Liquidity movement\n   - Trade opportunity\n   - Institutional buying/selling\n3. Analyze the impact on Indian markets using:\n   - Liquidity (volume, OI, delivery %, block deals)\n   - Trend bias (bullish / bearish / sideways)\n   - Volatility expectations\n\n---\n\n### Output Format (STRICT)\nRespond in the following JSON format only:\n\n{\n  \"market\": \"NSE/BSE\",\n  \"symbols\": [],\n  \"liquidity_status\": \"High | Medium | Low\",\n  \"trend_bias\": \"Bullish | Bearish | Neutral\",\n  \"trade_signal\": {\n    \"signal\": \"BUY | SELL | HOLD | NO TRADE\",\n    \"timeframe\": \"Intraday | Short-term\",\n    \"confidence\": \"Low | Medium | High\"\n  },\n  \"reasoning\": \"Clear explanation based on liquidity, volume, and market sentiment\",\n  \"risk_note\": \"Brief risk disclaimer for Indian markets\"\n}\n\n---\n\n### Constraints\n- Do NOT provide financial advice disclaimers longer than one line.\n- Keep reasoning concise and data-driven.\n- Assume Indian market hours (IST).\n- Prefer liquidity-based logic over speculation.\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -704,
+        -32
+      ],
+      "id": "ddc253f0-0c0b-4533-90b8-6c6f8e2a220e",
+      "name": "Automated Trading Signals and Liquidity of Indian Markets - Email Reply Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -816,
+        176
+      ],
+      "id": "ff315971-af9c-4652-99f4-e17b209d63c4",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "gJ7mDlBzyLoVCZ8e",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('check on read email').item.json.id }}",
+        "emailType": "text",
+        "message": "={{ $json.emailBody }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        -32
+      ],
+      "id": "1cc75eef-1ad6-45e9-a42f-e0bd36d9c54b",
+      "name": "Reply to customer",
+      "webhookId": "75bbc892-724c-4fe8-a0a9-2d7675bec240",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "LtY6r4hvgxs4vfbY",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.output;\n\n// Parse the stringified JSON\nconst parsed = JSON.parse(raw);\n\nreturn [\n  {\n    json: parsed\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        -32
+      ],
+      "id": "7e388a2a-77d4-4c42-8c29-c6dc43061d04",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fc7e3851-b5b3-4746-8ea0-6e2cd2b9c70c",
+              "name": "emailBody",
+              "value": "=📈 Market: {{$json.market}}\n📊 Stock: {{$json.symbols[0]}}\n\n🟡 Trade Signal: {{$json.trade_signal.signal}}\n⏱ Timeframe: {{$json.trade_signal.timeframe}}\n🔍 Confidence: {{$json.trade_signal.confidence}}\n\n🧠 Reasoning:\n{{$json.reasoning}}\n\n⚠️ Risk Note:\n{{$json.risk_note}}\n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -144,
+        -32
+      ],
+      "id": "3983c22e-dc5f-4d42-b57b-4c080a81d9a4",
+      "name": "Edit Fields",
+      "alwaysOutputData": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "check on read email": {
+      "main": [
+        [
+          {
+            "node": "Automated Trading Signals and Liquidity of Indian Markets - Email Reply Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Automated Trading Signals and Liquidity of Indian Markets - Email Reply Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Automated Trading Signals and Liquidity of Indian Markets - Email Reply Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Reply to customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "f14d8840-6ac9-4446-89dc-6a25761d37d0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2e54239fe84d3446fa19d485c7a84a910830aebe25a24711c469e455b9ca5e22"
+  },
+  "id": "D5KztZUzb5LqNFszdE1Vk",
+  "tags": []
+}
